@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SYNAPSE // A.I. CAPABILITIES TESTBENCH (WASM + WebGL2)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        :root {
+            --bg-obsidian: #050506;
+            --bg-surface: #0b0b0e;
+            --border-subtle: rgba(255, 255, 255, 0.08);
+            --glow-white: rgba(255, 255, 255, 0.22);
+        }
+
+        body {
+            background-color: var(--bg-obsidian);
+            color: #f4f4f6;
+            font-family: 'Inter', sans-serif;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        /* Cursor-tracking interactive hover glow */
+        .glow-card {
+            position: relative;
+            background: rgba(12, 12, 15, 0.86);
+            border: 1px solid var(--border-subtle);
+            transition: border-color 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease;
+        }
+        .glow-card::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.09), transparent 70%);
+            opacity: 0;
+            transition: opacity 0.25s ease;
+            pointer-events: none;
+        }
+        .glow-card:hover {
+            border-color: rgba(255, 255, 255, 0.32);
+            box-shadow: 0 0 22px rgba(255, 255, 255, 0.06);
+        }
+        .glow-card:hover::before {
+            opacity: 1;
+        }
+
+        .glow-btn {
+            position: relative;
+            background: #111115;
+            border: 1px solid rgba(255, 255, 255, 0.11);
+            transition: all 0.18s ease;
+        }
+        .glow-btn:hover {
+            background: #18181e;
+            border-color: rgba(255, 255, 255, 0.48);
+            box-shadow: 0 0 18px rgba(255, 255, 255, 0.14);
+            color: #ffffff;
+        }
+        .glow-btn.active {
+            background: #f4f4f6;
+            color: #050506;
+            border-color: #ffffff;
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.25);
+        }
+
+        /* Custom monochrome range slider */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 4px;
+            background: #1e1e24;
+            border-radius: 2px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 13px;
+            height: 13px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 2px solid #050506;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+            cursor: pointer;
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        @keyframes pulseNode {
+            0%, 100% { opacity: 0.75; }
+            50% { opacity: 1; }
+        }
+        .logo-pulse {
+            animation: pulseNode 3s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col">
+
+    <!-- Neural Network Brain Logo Definition -->
+    <svg width="0" height="0" class="hidden">
+        <defs>
+            <g id="synapse-brain-logo">
+                <!-- Synaptic edges -->
+                <g stroke="#ffffff" stroke-width="1.35" stroke-opacity="0.72" fill="none">
+                    <!-- Outer cerebral contour -->
+                    <polyline points="22,68 18,56 21,43 29,31 41,23 55,19 69,20 83,24 94,32 102,43 103,56 97,67 86,74 72,77 56,78 41,76 29,72 22,68"/>
+                    <!-- Interior cortical triangulation -->
+                    <line x1="21" y1="43" x2="34" y2="49"/>
+                    <line x1="18" y1="56" x2="34" y2="49"/>
+                    <line x1="22" y1="68" x2="34" y2="49"/>
+                    <line x1="29" y1="31" x2="46" y2="36"/>
+                    <line x1="41" y1="23" x2="46" y2="36"/>
+                    <line x1="34" y1="49" x2="46" y2="36"/>
+                    <line x1="55" y1="19" x2="62" y2="32"/>
+                    <line x1="46" y1="36" x2="62" y2="32"/>
+                    <line x1="69" y1="20" x2="62" y2="32"/>
+                    <line x1="62" y1="32" x2="56" y2="46"/>
+                    <line x1="46" y1="36" x2="56" y2="46"/>
+                    <line x1="34" y1="49" x2="56" y2="46"/>
+                    <line x1="34" y1="49" x2="45" y2="62"/>
+                    <line x1="29" y1="72" x2="45" y2="62"/>
+                    <line x1="41" y1="76" x2="45" y2="62"/>
+                    <line x1="56" y1="46" x2="45" y2="62"/>
+                    <line x1="56" y1="78" x2="45" y2="62"/>
+                    <line x1="56" y1="46" x2="63" y2="61"/>
+                    <line x1="45" y1="62" x2="63" y2="61"/>
+                    <line x1="56" y1="78" x2="63" y2="61"/>
+                    <line x1="72" y1="77" x2="63" y2="61"/>
+                    <line x1="62" y1="32" x2="78" y2="34"/>
+                    <line x1="83" y1="24" x2="78" y2="34"/>
+                    <line x1="94" y1="32" x2="78" y2="34"/>
+                    <line x1="56" y1="46" x2="73" y2="48"/>
+                    <line x1="62" y1="32" x2="73" y2="48"/>
+                    <line x1="78" y1="34" x2="73" y2="48"/>
+                    <line x1="73" y1="48" x2="88" y2="48"/>
+                    <line x1="78" y1="34" x2="88" y2="48"/>
+                    <line x1="94" y1="32" x2="88" y2="48"/>
+                    <line x1="102" y1="43" x2="88" y2="48"/>
+                    <line x1="103" y1="56" x2="88" y2="48"/>
+                    <line x1="97" y1="67" x2="88" y2="48"/>
+                    <line x1="63" y1="61" x2="73" y2="48"/>
+                    <line x1="63" y1="61" x2="80" y2="63"/>
+                    <line x1="73" y1="48" x2="80" y2="63"/>
+                    <line x1="88" y1="48" x2="80" y2="63"/>
+                    <line x1="97" y1="67" x2="80" y2="63"/>
+                    <line x1="86" y1="74" x2="80" y2="63"/>
+                    <line x1="72" y1="77" x2="80" y2="63"/>
+                    <!-- Cerebellum & brainstem cluster -->
+                    <polyline points="72,77 77,88 86,93 96,89 99,80 86,74"/>
+                    <line x1="80" y1="63" x2="88" y2="83"/>
+                    <line x1="72" y1="77" x2="88" y2="83"/>
+                    <line x1="86" y1="74" x2="88" y2="83"/>
+                    <line x1="99" y1="80" x2="88" y2="83"/>
+                    <line x1="96" y1="89" x2="88" y2="83"/>
+                    <line x1="86" y1="93" x2="88" y2="83"/>
+                    <line x1="77" y1="88" x2="88" y2="83"/>
+                    <polyline points="77,88 72,96 74,105"/>
+                </g>
+                <!-- Synaptic nodes -->
+                <g fill="#ffffff">
+                    <circle cx="22" cy="68" r="2.2"/><circle cx="18" cy="56" r="2.2"/><circle cx="21" cy="43" r="2.2"/>
+                    <circle cx="29" cy="31" r="2.2"/><circle cx="41" cy="23" r="2.2"/><circle cx="55" cy="19" r="2.2"/>
+                    <circle cx="69" cy="20" r="2.2"/><circle cx="83" cy="24" r="2.2"/><circle cx="94" cy="32" r="2.2"/>
+                    <circle cx="102" cy="43" r="2.2"/><circle cx="103" cy="56" r="2.2"/><circle cx="97" cy="67" r="2.2"/>
+                    <circle cx="86" cy="74" r="2.4"/><circle cx="72" cy="77" r="2.4"/><circle cx="56" cy="78" r="2.2"/>
+                    <circle cx="41" cy="76" r="2.2"/><circle cx="29" cy="72" r="2.2"/>
+                    <!-- Major interior hubs -->
+                    <circle cx="34" cy="49" r="3.1"/><circle cx="46" cy="36" r="3.2"/><circle cx="62" cy="32" r="3.1"/>
+                    <circle cx="56" cy="46" r="3.4"/><circle cx="45" cy="62" r="3.1"/><circle cx="63" cy="61" r="3.2"/>
+                    <circle cx="78" cy="34" r="3.1"/><circle cx="73" cy="48" r="3.3"/><circle cx="88" cy="48" r="3.2"/>
+                    <circle cx="80" cy="63" r="3.1"/>
+                    <!-- Cerebellum & stem nodes -->
+                    <circle cx="77" cy="88" r="2.5"/><circle cx="86" cy="93" r="2.1"/><circle cx="96" cy="89" r="2.1"/>
+                    <circle cx="99" cy="80" r="2.1"/><circle cx="88" cy="83" r="2.8"/>
+                    <circle cx="72" cy="96" r="2.3"/><circle cx="74" cy="105" r="2.3"/>
+                </g>
+            </g>
+        </defs>
+    </svg>
+
+    <!-- Boot Initialization Overlay -->
+    <div id="boot-screen" class="fixed inset-0 z-50 bg-[#050506] flex flex-col items-center justify-center p-6 transition-opacity duration-500">
+        <div class="w-full max-w-md flex flex-col items-center text-center">
+            <svg viewBox="0 0 120 120" class="w-28 h-28 mb-5 logo-pulse drop-shadow-[0_0_24px_rgba(255,255,255,0.28)]">
+                <use href="#synapse-brain-logo"/>
+            </svg>
+            <div class="text-xs font-mono tracking-[0.28em] text-zinc-400 uppercase mb-1">SYNAPSE // CORE v5.0-WASM</div>
+            <h1 class="text-xl font-semibold tracking-wider text-white mb-6">A.I. CAPABILITIES TESTBENCH</h1>
+
+            <div class="w-full bg-zinc-900/90 border border-zinc-800 rounded p-3.5 text-left font-mono text-[11px] text-zinc-400 space-y-1.5 mb-5">
+                <div id="boot-log-1" class="text-zinc-300">[OK] Initializing WebGL2 High-Performance Context...</div>
+                <div id="boot-log-2">[..] Compiling GLSL ES 3.00 PBR &amp; Wood Grain Shaders...</div>
+                <div id="boot-log-3">[..] Instantiating C++20 SIMD128 WebAssembly Module...</div>
+                <div id="boot-log-4">[..] Allocating Zero-Copy Linear Memory VBO Pointers...</div>
+            </div>
+
+            <div class="w-full h-1 bg-zinc-900 rounded-full overflow-hidden">
+                <div id="boot-bar" class="h-full bg-white transition-all duration-300" style="width: 15%"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Header & Telemetry Bar -->
+    <header class="h-14 border-b border-white/10 bg-[#08080a]/95 backdrop-blur px-4 flex items-center justify-between shrink-0 z-20">
+        <div class="flex items-center gap-3">
+            <svg viewBox="0 0 120 120" class="w-9 h-9 shrink-0">
+                <use href="#synapse-brain-logo"/>
+            </svg>
+            <div>
+                <div class="flex items-center gap-2">
+                    <span class="font-semibold tracking-wider text-sm text-white">SYNAPSE</span>
+                    <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/10 text-zinc-200 border border-white/15">WASM + SIMD128</span>
+                </div>
+                <div class="text-[10px] font-mono tracking-widest text-zinc-500 uppercase">A.I. Capabilities Physics Testbench</div>
+            </div>
+        </div>
+
+        <!-- Real-Time Hardware & Solver Telemetry -->
+        <div class="hidden lg:flex items-center gap-5 font-mono text-xs">
+            <div class="flex flex-col">
+                <span class="text-[9px] text-zinc-500 uppercase">Frame Rate</span>
+                <span id="hud-fps" class="text-white font-semibold">144 FPS</span>
+            </div>
+            <div class="h-6 w-px bg-white/10"></div>
+            <div class="flex flex-col">
+                <span class="text-[9px] text-zinc-500 uppercase">Wasm Solve</span>
+                <span id="hud-solve" class="text-zinc-200">0.42 ms</span>
+            </div>
+            <div class="h-6 w-px bg-white/10"></div>
+            <div class="flex flex-col">
+                <span class="text-[9px] text-zinc-500 uppercase">Active Nodes</span>
+                <span id="hud-nodes" class="text-zinc-200">2,080</span>
+            </div>
+            <div class="h-6 w-px bg-white/10"></div>
+            <div class="flex flex-col">
+                <span class="text-[9px] text-zinc-500 uppercase">Self-Contacts</span>
+                <span id="hud-contacts" class="text-zinc-200">0</span>
+            </div>
+            <div class="h-6 w-px bg-white/10"></div>
+            <div class="flex flex-col">
+                <span class="text-[9px] text-zinc-500 uppercase">Kinetic Energy</span>
+                <span id="hud-energy" class="text-zinc-200">0.000 J</span>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <button id="btn-build-info" class="glow-btn px-3 py-1.5 rounded text-xs font-mono text-zinc-300">
+                BUILD / CLI
+            </button>
+            <button id="btn-changelog" class="glow-btn px-3 py-1.5 rounded text-xs font-mono text-zinc-300">
+                v5.0 LOGS
+            </button>
+        </div>
+    </header>
+
+    <!-- 6-Lab Navigation Strip -->
+    <nav class="h-11 border-b border-white/10 bg-[#070709] px-4 flex items-center gap-2 overflow-x-auto shrink-0 z-10">
+        <button data-lab="1" class="lab-tab glow-btn active px-3 py-1 rounded text-xs font-mono whitespace-nowrap">
+            01 // XPBD WOVEN CLOTH
+        </button>
+        <button data-lab="2" class="lab-tab glow-btn px-3 py-1 rounded text-xs font-mono text-zinc-400 whitespace-nowrap">
+            02 // DFSPH FLUID <span class="text-[9px] opacity-60">[PART 2]</span>
+        </button>
+        <button data-lab="3" class="lab-tab glow-btn px-3 py-1 rounded text-xs font-mono text-zinc-400 whitespace-nowrap">
+            03 // VORONOI FRACTURE <span class="text-[9px] opacity-60">[PART 2]</span>
+        </button>
+        <button data-lab="4" class="lab-tab glow-btn px-3 py-1 rounded text-xs font-mono text-zinc-400 whitespace-nowrap">
+            04 // NEO-HOOKEAN FEM <span class="text-[9px] opacity-60">[PART 2]</span>
+        </button>
+        <button data-lab="5" class="lab-tab glow-btn px-3 py-1 rounded text-xs font-mono text-zinc-400 whitespace-nowrap">
+            05 // BARNES-HUT N-BODY <span class="text-[9px] opacity-60">[PART 3]</span>
+        </button>
+        <button data-lab="6" class="lab-tab glow-btn px-3 py-1 rounded text-xs font-mono text-zinc-400 whitespace-nowrap">
+            06 // FEATHERSTONE IK <span class="text-[9px] opacity-60">[PART 3]</span>
+        </button>
+    </nav>
+
+    <!-- Main 3D Viewport + Parameter Sidebar -->
+    <main class="flex-1 flex overflow-hidden relative">
+        <!-- WebGL2 3D Canvas -->
+        <div class="flex-1 relative bg-[#050506]">
+            <canvas id="gl-canvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+
+            <!-- Viewport Interaction Legend Overlay -->
+            <div class="absolute bottom-4 left-4 pointer-events-none bg-black/75 backdrop-blur border border-white/10 rounded px-3 py-2 font-mono text-[11px] text-zinc-400 space-y-0.5">
+                <div class="text-zinc-200 font-semibold">3D INTERACTION CONTROLS</div>
+                <div>• <span class="text-white">LMB on Rug:</span> Grab &amp; fold 3D woven mesh</div>
+                <div>• <span class="text-white">LMB Empty / RMB:</span> Orbit 3D camera</div>
+                <div>• <span class="text-white">Shift + Drag / MMB:</span> Pan &nbsp;|&nbsp; <span class="text-white">Scroll:</span> Zoom</div>
+            </div>
+
+            <!-- Stub Banner for Labs 02-06 -->
+            <div id="stub-banner" class="hidden absolute inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-6">
+                <div class="glow-card max-w-md rounded-lg p-6 text-center">
+                    <div class="text-xs font-mono tracking-widest text-zinc-400 uppercase mb-2">MODULE STUB // READY FOR EXPANSION</div>
+                    <h2 id="stub-title" class="text-lg font-semibold text-white mb-2">Lab Module Queued</h2>
+                    <p class="text-xs text-zinc-400 leading-relaxed mb-4">
+                        The C++20 Wasm ABI and WebGL2 VBO pipeline are active. This solver module will be populated in Parts 2 &amp; 3.
+                    </p>
+                    <button id="btn-return-lab1" class="glow-btn active px-4 py-1.5 rounded text-xs font-mono">
+                        RETURN TO LAB 01 // XPBD CLOTH
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Control Inspector -->
+        <aside class="w-80 border-l border-white/10 bg-[#08080a] p-4 overflow-y-auto space-y-4 shrink-0">
+            <!-- Quick Simulation Presets -->
+            <div class="glow-card rounded-lg p-3.5 space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-mono font-semibold tracking-wider text-zinc-300 uppercase">Test Scenarios</span>
+                    <span class="text-[10px] font-mono text-zinc-500">dt = 1/240s</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="act-drop" class="glow-btn py-1.5 px-2 rounded text-[11px] font-mono text-zinc-200">DROP &amp; FOLD</button>
+                    <button id="act-crumple" class="glow-btn py-1.5 px-2 rounded text-[11px] font-mono text-zinc-200">CRUMPLE PILE</button>
+                    <button id="act-wind" class="glow-btn py-1.5 px-2 rounded text-[11px] font-mono text-zinc-200">WIND GUST</button>
+                    <button id="act-pins" class="glow-btn py-1.5 px-2 rounded text-[11px] font-mono text-zinc-200">PIN CORNERS</button>
+                </div>
+                <button id="act-reset" class="glow-btn w-full py-1.5 px-2 rounded text-[11px] font-mono text-zinc-300">
+                    SMOOTH RESET ON WORKBENCH
+                </button>
+            </div>
+
+            <!-- XPBD Material Compliance Parameters -->
+            <div class="glow-card rounded-lg p-3.5 space-y-3">
+                <div class="text-[11px] font-mono font-semibold tracking-wider text-zinc-300 uppercase">XPBD Solver Parameters</div>
+
+                <div>
+                    <div class="flex justify-between text-[11px] font-mono mb-1">
+                        <span class="text-zinc-400">Bending Compliance</span>
+                        <span id="val-bend" class="text-white">8.0e-4</span>
+                    </div>
+                    <input id="slider-bend" type="range" min="1" max="100" value="25">
+                </div>
+
+                <div>
+                    <div class="flex justify-between text-[11px] font-mono mb-1">
+                        <span class="text-zinc-400">Warp/Weft Stretch</span>
+                        <span id="val-stretch" class="text-white">1.5e-6</span>
+                    </div>
+                    <input id="slider-stretch" type="range" min="1" max="100" value="15">
+                </div>
+
+                <div>
+                    <div class="flex justify-between text-[11px] font-mono mb-1">
+                        <span class="text-zinc-400">Oak Surface Friction</span>
+                        <span id="val-friction" class="text-white">0.62 μ</span>
+                    </div>
+                    <input id="slider-friction" type="range" min="0" max="120" value="62">
+                </div>
+
+                <div>
+                    <div class="flex justify-between text-[11px] font-mono mb-1">
+                        <span class="text-zinc-400">3D Grab Radius</span>
+                        <span id="val-grab" class="text-white">0.24 m</span>
+                    </div>
+                    <input id="slider-grab" type="range" min="8" max="55" value="24">
+                </div>
+
+                <div>
+                    <div class="flex justify-between text-[11px] font-mono mb-1">
+                        <span class="text-zinc-400">Mesh Resolution</span>
+                        <span id="val-res" class="text-white">52 × 40</span>
+                    </div>
+                    <input id="slider-res" type="range" min="28" max="84" step="4" value="52">
+                </div>
+            </div>
+
+            <!-- WebGL2 Shader & Camera Controls -->
+            <div class="glow-card rounded-lg p-3.5 space-y-2.5">
+                <div class="text-[11px] font-mono font-semibold tracking-wider text-zinc-300 uppercase">WebGL2 Render Pipeline</div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="toggle-stress" class="glow-btn py-1.5 px-2 rounded text-[11px] font-mono text-zinc-300">
+                        STRESS HEATMAP
+                    </button>
+                    <button id="toggle-wire" class="glow-btn py-1.5 px-2 rounded text-[11px] font-mono text-zinc-300">
+                        WIREFRAME
+                    </button>
+                </div>
+                <button id="btn-reset-cam" class="glow-btn w-full py-1.5 px-2 rounded text-[11px] font-mono text-zinc-400">
+                    RECENTER 3D CAMERA
+                </button>
+            </div>
+        </aside>
+    </main>
+
+    <!-- Local Compilation & CLI Modal -->
+    <div id="modal-build" class="hidden fixed inset-0 z-40 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glow-card max-w-lg w-full rounded-lg p-5 space-y-3">
+            <div class="flex items-center justify-between border-b border-white/10 pb-2.5">
+                <span class="font-mono text-xs font-semibold tracking-wider text-white">EMSCRIPTEN C++20 + SIMD128 BUILD</span>
+                <button class="modal-close text-zinc-400 hover:text-white font-mono text-xs">ESC / [X]</button>
+            </div>
+            <pre class="bg-black border border-zinc-800 rounded p-3 font-mono text-[11px] text-zinc-300 overflow-x-auto leading-relaxed"># 1. Activate Emscripten SDK
+source ./emsdk_env.sh
+
+# 2. Compile C++20 XPBD Engine with SIMD128 & launch server
+make serve
+
+# 3. Open http://localhost:8080 in Chrome/Edge/Firefox</pre>
+        </div>
+    </div>
+
+    <!-- Version Update Logs Modal -->
+    <div id="modal-logs" class="hidden fixed inset-0 z-40 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glow-card max-w-lg w-full rounded-lg p-5 space-y-3">
+            <div class="flex items-center justify-between border-b border-white/10 pb-2.5">
+                <span class="font-mono text-xs font-semibold tracking-wider text-white">SYNAPSE ARCHITECTURE LOGS</span>
+                <button class="modal-close text-zinc-400 hover:text-white font-mono text-xs">ESC / [X]</button>
+            </div>
+            <div class="space-y-2.5 font-mono text-xs text-zinc-300">
+                <div>
+                    <div class="text-white font-semibold">v5.0.0-WASM (Part 1 Core)</div>
+                    <div class="text-zinc-400 text-[11px]">• Migrated physics core to C++20 WebAssembly with 128-bit SIMD &amp; zero-copy Float32Array linear memory VBO pointers.</div>
+                    <div class="text-zinc-400 text-[11px]">• Upgraded Lab 01 to XPBD Woven Cloth with dihedral bending, spatial-hash self-collision, and beveled oak workbench SDF collision.</div>
+                    <div class="text-zinc-400 text-[11px]">• Replaced 2D canvas with 3D WebGL2 GLSL ES 3.00 PBR &amp; stress-strain heatmap pipeline.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Emscripten Wasm Loader -->
+    <script src="./wasm/synapse_engine.js"></script>
+
+    <!-- Main Application Controller -->
+    <script type="module">
+        import { SynapseRenderer } from './js/renderer.js';
+
+        // Cursor-tracking hover glow across all cards & buttons
+        document.addEventListener('pointermove', (e) => {
+            const target = e.target.closest('.glow-card, .glow-btn');
+            if (!target) return;
+            const rect = target.getBoundingClientRect();
+            target.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+            target.style.setProperty('--my', `${e.clientY - rect.top}px`);
+        });
+
+        const canvas = document.getElementById('gl-canvas');
+        const renderer = new SynapseRenderer(canvas);
+        let wasm = null;
+
+        async function bootstrap() {
+            const bar = document.getElementById('boot-bar');
+            const log2 = document.getElementById('boot-log-2');
+            const log3 = document.getElementById('boot-log-3');
+            const log4 = document.getElementById('boot-log-4');
+
+            bar.style.width = '40%';
+            await renderer.init();
+            log2.textContent = '[OK] Compiled GLSL ES 3.00 PBR & Wood Grain Shaders.';
+            log2.classList.add('text-zinc-300');
+
+            bar.style.width = '75%';
+            if (typeof createSynapseEngine !== 'function') {
+                log3.textContent = '[ERR] wasm/synapse_engine.js not found. Run `make all` first.';
+                log3.classList.add('text-white');
+                return;
+            }
+
+            wasm = await createSynapseEngine();
+            log3.textContent = '[OK] C++20 SIMD128 WebAssembly Module Instantiated.';
+            log3.classList.add('text-zinc-300');
+
+            wasm._engine_init(52, 40);
+            renderer.uploadStaticClothTopology(wasm);
+            renderer.syncZeroCopyClothBuffers(wasm);
+
+            bar.style.width = '100%';
+            log4.textContent = '[OK] Zero-Copy Linear Memory VBO Pointers Bound.';
+            log4.classList.add('text-zinc-300');
+
+            setTimeout(() => {
+                const boot = document.getElementById('boot-screen');
+                boot.style.opacity = '0';
+                setTimeout(() => boot.remove(), 500);
+            }, 350);
+
+            bindInteractions();
+            startLoop();
+        }
+
+        function bindInteractions() {
+            window.addEventListener('resize', () => renderer.resize());
+
+            // 3D Raycast Cloth Grabbing vs Camera Orbit/Pan
+            let dragMode = null; // 'cloth' | 'orbit' | 'pan'
+            let lastX = 0, lastY = 0;
+
+            canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+            canvas.addEventListener('pointerdown', (e) => {
+                canvas.setPointerCapture(e.pointerId);
+                lastX = e.clientX;
+                lastY = e.clientY;
+
+                if (e.button === 0 && !e.shiftKey && !e.altKey) {
+                    const ray = renderer.screenToWorldRay(e.clientX, e.clientY);
+                    const hit = wasm._engine_pointer_down(
+                        ray.origin[0], ray.origin[1], ray.origin[2],
+                        ray.dir[0], ray.dir[1], ray.dir[2]
+                    );
+                    dragMode = hit === 1 ? 'cloth' : 'orbit';
+                } else if (e.button === 1 || e.shiftKey) {
+                    dragMode = 'pan';
+                } else {
+                    dragMode = 'orbit';
+                }
+            });
+
+            canvas.addEventListener('pointermove', (e) => {
+                if (!dragMode) return;
+                const dx = e.clientX - lastX;
+                const dy = e.clientY - lastY;
+                lastX = e.clientX;
+                lastY = e.clientY;
+
+                if (dragMode === 'cloth') {
+                    const ray = renderer.screenToWorldRay(e.clientX, e.clientY);
+                    wasm._engine_pointer_move(
+                        ray.origin[0], ray.origin[1], ray.origin[2],
+                        ray.dir[0], ray.dir[1], ray.dir[2]
+                    );
+                } else if (dragMode === 'orbit') {
+                    renderer.orbit(dx * 0.006, dy * 0.006);
+                } else if (dragMode === 'pan') {
+                    renderer.pan(dx, dy);
+                }
+            });
+
+            const endDrag = () => {
+                if (dragMode === 'cloth') {
+                    wasm._engine_pointer_up();
+                }
+                dragMode = null;
+            };
+            canvas.addEventListener('pointerup', endDrag);
+            canvas.addEventListener('pointercancel', endDrag);
+
+            canvas.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                renderer.zoom(e.deltaY);
+            }, { passive: false });
+
+            // Lab 01 Scenario Actions
+            document.getElementById('act-drop').onclick = () => wasm._engine_trigger_action(0);
+            document.getElementById('act-crumple').onclick = () => wasm._engine_trigger_action(1);
+            document.getElementById('act-reset').onclick = () => wasm._engine_trigger_action(2);
+            document.getElementById('act-wind').onclick = () => wasm._engine_trigger_action(3);
+            document.getElementById('act-pins').onclick = (e) => {
+                e.currentTarget.classList.toggle('active');
+                wasm._engine_trigger_action(4);
+            };
+
+            // Parameter Sliders
+            document.getElementById('slider-bend').oninput = (e) => {
+                const val = (Number(e.target.value) / 25) * 8.0e-4;
+                document.getElementById('val-bend').textContent = val.toExponential(1);
+                wasm._engine_set_param(2, val);
+            };
+
+            document.getElementById('slider-stretch').oninput = (e) => {
+                const val = (Number(e.target.value) / 15) * 1.5e-6;
+                document.getElementById('val-stretch').textContent = val.toExponential(1);
+                wasm._engine_set_param(0, val);
+                wasm._engine_set_param(1, val * 1.25);
+            };
+
+            document.getElementById('slider-friction').oninput = (e) => {
+                const val = Number(e.target.value) / 100;
+                document.getElementById('val-friction').textContent = `${val.toFixed(2)} μ`;
+                wasm._engine_set_param(3, val);
+            };
+
+            document.getElementById('slider-grab').oninput = (e) => {
+                const val = Number(e.target.value) / 100;
+                document.getElementById('val-grab').textContent = `${val.toFixed(2)} m`;
+                wasm._engine_set_param(4, val);
+            };
+
+            document.getElementById('slider-res').onchange = (e) => {
+                const gw = Number(e.target.value);
+                const gh = Math.round(gw * 0.77);
+                document.getElementById('val-res').textContent = `${gw} × ${gh}`;
+                wasm._engine_init(gw, gh);
+                renderer.uploadStaticClothTopology(wasm);
+                renderer.syncZeroCopyClothBuffers(wasm);
+            };
+
+            // Render Toggles
+            document.getElementById('toggle-stress').onclick = (e) => {
+                renderer.stressMode = renderer.stressMode ? 0 : 1;
+                e.currentTarget.classList.toggle('active', renderer.stressMode === 1);
+            };
+
+            document.getElementById('toggle-wire').onclick = (e) => {
+                renderer.wireframeMode = !renderer.wireframeMode;
+                e.currentTarget.classList.toggle('active', renderer.wireframeMode);
+            };
+
+            document.getElementById('btn-reset-cam').onclick = () => renderer.resetCamera();
+
+            // 6-Lab Navigation Tabs
+            const stubBanner = document.getElementById('stub-banner');
+            const stubTitle = document.getElementById('stub-title');
+            const labNames = {
+                2: 'LAB 02 // DFSPH VISCOUS FLUID SOLVER',
+                3: 'LAB 03 // 3D VORONOI RIGID FRACTURE',
+                4: 'LAB 04 // NEO-HOOKEAN TETRAHEDRAL FEM',
+                5: 'LAB 05 // BARNES-HUT SYMPLECTIC N-BODY',
+                6: 'LAB 06 // FEATHERSTONE ARTICULATED IK'
+            };
+
+            document.querySelectorAll('.lab-tab').forEach((btn) => {
+                btn.onclick = () => {
+                    document.querySelectorAll('.lab-tab').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    const labId = Number(btn.dataset.lab);
+                    wasm._engine_set_lab(labId);
+                    if (labId === 1) {
+                        stubBanner.classList.add('hidden');
+                    } else {
+                        stubTitle.textContent = labNames[labId];
+                        stubBanner.classList.remove('hidden');
+                    }
+                };
+            });
+
+            document.getElementById('btn-return-lab1').onclick = () => {
+                document.querySelector('.lab-tab[data-lab="1"]').click();
+            };
+
+            // Modals
+            document.getElementById('btn-build-info').onclick = () => document.getElementById('modal-build').classList.remove('hidden');
+            document.getElementById('btn-changelog').onclick = () => document.getElementById('modal-logs').classList.remove('hidden');
+            document.querySelectorAll('.modal-close').forEach(btn => {
+                btn.onclick = () => btn.closest('.fixed').classList.add('hidden');
+            });
+        }
+
+        function startLoop() {
+            const FIXED_DT = 1.0 / 60.0;
+            const SUBSTEPS = 8; // 480 Hz effective XPBD substep frequency
+            let accumulator = 0.0;
+            let lastTime = performance.now();
+            let frames = 0;
+            let fpsTimer = lastTime;
+
+            function frame(now) {
+                const frameDt = Math.min((now - lastTime) / 1000.0, 0.05);
+                lastTime = now;
+                accumulator += frameDt;
+
+                while (accumulator >= FIXED_DT) {
+                    wasm._engine_step(FIXED_DT, SUBSTEPS);
+                    accumulator -= FIXED_DT;
+                }
+
+                renderer.syncZeroCopyClothBuffers(wasm);
+                renderer.render();
+
+                frames++;
+                if (now - fpsTimer >= 250) {
+                    const fps = Math.round((frames * 1000) / (now - fpsTimer));
+                    document.getElementById('hud-fps').textContent = `${fps} FPS`;
+                    document.getElementById('hud-solve').textContent = `${wasm._engine_get_telemetry(0).toFixed(2)} ms`;
+                    document.getElementById('hud-nodes').textContent = `${Math.round(wasm._engine_get_telemetry(4)).toLocaleString()}`;
+                    document.getElementById('hud-contacts').textContent = `${Math.round(wasm._engine_get_telemetry(3))}`;
+                    document.getElementById('hud-energy').textContent = `${wasm._engine_get_telemetry(2).toFixed(3)} J`;
+                    frames = 0;
+                    fpsTimer = now;
+                }
+
+                requestAnimationFrame(frame);
+            }
+
+            requestAnimationFrame(frame);
+        }
+
+        bootstrap();
+    </script>
+</body>
+</html>
