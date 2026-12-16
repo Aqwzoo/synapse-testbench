@@ -10,6 +10,7 @@ EXPORTED_FUNCS = '[\
 	"_free",\
 	"_engine_init",\
 	"_engine_set_lab",\
+	"_engine_get_active_lab",\
 	"_engine_step",\
 	"_engine_reset",\
 	"_engine_set_param",\
@@ -20,6 +21,11 @@ EXPORTED_FUNCS = '[\
 	"_engine_get_index_ptr",\
 	"_engine_get_vertex_count",\
 	"_engine_get_index_count",\
+	"_engine_get_bond_vertex_ptr",\
+	"_engine_get_bond_stress_ptr",\
+	"_engine_get_bond_vertex_count",\
+	"_engine_get_topology_version",\
+	"_engine_get_platen_y",\
 	"_engine_get_telemetry",\
 	"_engine_pointer_down",\
 	"_engine_pointer_move",\
@@ -41,9 +47,8 @@ LDFLAGS = \
 
 all: $(OUT_JS)
 
-$(OUT_JS): $(SRC) cpp/engine.hpp
-	@mkdir -p $(OUT_DIR)
-	$(EMCC) $(CXXFLAGS) $(SRC) $(LDFLAGS) -o $(OUT_JS)
+$(OUT_JS):$(SRC) cpp/engine.hpp
+	@mkdir -p $(OUT_DIR)$(EMCC) $(CXXFLAGS)$(SRC) $(LDFLAGS) -o$(OUT_JS)
 
 clean:
 	rm -rf $(OUT_DIR)
