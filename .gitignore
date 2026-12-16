@@ -1,0 +1,4 @@
+﻿wasm/*.js
+wasm/*.wasm
+build/
+*.o
