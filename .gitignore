@@ -1,4 +1,7 @@
-﻿wasm/*.js
-wasm/*.wasm
-build/
+wasm/
+_site/
+.DS_Store
 *.o
+*.a
+*.wasm
+build/
